@@ -87,8 +87,56 @@ namespace CompiladorGUI
                 return;
             }
 
+            txtTokens.Clear();
             txtEstatus.Clear();
-            txtEstatus.AppendText("Analizador lexico iniciado." + Environment.NewLine);
+            txtEstatus.AppendText("Ha iniciado el lexico" + Environment.NewLine);
+
+            var fuente = CodigoFuente.DesdeTexto(txtFuente.Text);
+
+            AnalizadorLexico lexico = new AnalizadorLexico();
+            var resultado = lexico.Analizar(fuente);
+
+            foreach (var aviso in resultado.Avisos)
+            {
+                txtEstatus.AppendText(aviso + Environment.NewLine);
+            }
+
+            var tokensPorLinea = System.Linq.Enumerable.GroupBy(resultado.Tokens, t => t.Linea);
+            foreach (var grupo in tokensPorLinea)
+            {
+                string lineaTokens = $"[{grupo.Key}]";
+                foreach (var t in grupo)
+                {
+                    lineaTokens += $" [{t.Tipo}]";
+                }
+                txtTokens.AppendText(lineaTokens + Environment.NewLine);
+            }
+
+            txtEstatus.AppendText("Fase 2 [Sintáctico] INICIADO" + Environment.NewLine);
+
+            var analizadorSintactico = new AnalizadorSintactico();
+            analizadorSintactico.Parse(resultado.Tokens);
+
+            if (analizadorSintactico.Errores.Count == 0)
+            {
+                txtEstatus.AppendText("Análisis Sintáctico finalizado con éxito" + Environment.NewLine);
+            }
+            else
+            {
+                foreach (var error in analizadorSintactico.Errores)
+                {
+                    txtEstatus.AppendText(error + Environment.NewLine);
+                }
+            }
+
+
+
+
+        }
+
+        private void btnSalir_Click(object sender, EventArgs e)
+        {
+
         }
     }
 }
