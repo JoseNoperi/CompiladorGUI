@@ -34,23 +34,86 @@ namespace Compilador
 
         public void Parse(List<Token> tokensTotales)
         {
+            _tokens = tokensTotales.Where(t => t.Tipo != TKN_COMENTARIO).ToList();
+            Errores.Clear();
+            _posicionActual = 0;
+
+            if (_tokens.Count == 0)
+            {
+                Errores.Add("El código fuente está vacio o no generó tokens válidos.");
+                return;
+            }
+
+            _tokenActual = _tokens[_posicionActual];
+
+            try
+            {
+                ParserPrograma();
+
+                if (_posicionActual < _tokens.Count && _tokenActual.Tipo != -1)
+                {
+                    Errores.Add($"Error en Linea {_tokenActual.Linea}: Tokens inesperados después del fin del programa '{_tokenActual.Lexema}'.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Errores.Add(ex.Message);
+            }
         }
 
-        private void Avanzar()
+        private void ParserPrograma()
         {
+            MatchTipo(TKN_PROGRAM, "Se esperaba 'PROGRAM'");
+            MatchTipo(TKN_ID, "Se esperaba identificador del programa");
+            MatchLexema(";", "Falta ';' después del identificador del programa");
+            ParserBloque();
+            MatchLexema(".", "Falta '.' al finalizar el programa");
         }
 
         private void MatchTipo(int tipoEsperado, string mensajeError)
         {
+            if (_tokenActual.Tipo == tipoEsperado)
+            {
+                Avanzar();
+            }
+            else
+            {
+                throw new Exception($"Error sintáctico en Linea {_tokenActual.Linea}: {mensajeError}. Encontrado '{_tokenActual.Lexema}'.");
+            }
+        }
+
+        private void Avanzar()
+        {
+            _posicionActual++;
+            if (_posicionActual < _tokens.Count)
+            {
+                _tokenActual = _tokens[_posicionActual];
+            }
+            else
+            {
+                _tokenActual = new Token(-1, "EOF", _tokenActual?.Linea ?? 0);
+            }
         }
 
         private void MatchLexema(string lexemaEsperado, string mensajeError)
         {
+            if (_tokenActual.Lexema == lexemaEsperado)
+            {
+                Avanzar();
+            }
+            else
+            {
+                throw new Exception($"Error sintáctico en linea {_tokenActual.Linea}: {mensajeError}. Encontrado '{_tokenActual.Lexema}'.");
+            }
         }
 
         private bool CheckLexema(string lexemaEsperado)
         {
-            return false;
+            return _tokenActual != null && _tokenActual.Lexema == lexemaEsperado;
+        }
+
+        private void ParserBloque()
+        {
         }
     }
 }
